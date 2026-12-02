@@ -11,6 +11,7 @@ import com.investmenttracker.analyticsservice.model.CreditSnapshot;
 import com.investmenttracker.analyticsservice.model.PortfolioSnapshotPosition;
 import org.springframework.stereotype.Service;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.Currency;
 import java.util.List;
@@ -59,8 +60,10 @@ public class DashboardServiceImpl implements DashboardService {
         var realizedProfitLoss = transactionSummary.realizedProfitLoss();
         var totalProfitLoss = totalProfitLossCalculator.calculate(unrealizedProfitLoss, realizedProfitLoss);
 
-        CreditSnapshot creditSnapshot = buildCreditSnapshot(creditClient.getCredit(authToken));
-        var remainingCredit = remainingCreditCalculator.calculate(creditSnapshot);
+        var remainingCredit = creditClient.getCredit(authToken)
+                .map(this::buildCreditSnapshot)
+                .map(remainingCreditCalculator::calculate)
+                .orElse(BigDecimal.ZERO);
 
         var netWorth = netWorthCalculator.calculate(totalPortfolioValue, remainingCredit);
         var currency = resolveCurrency(portfolioSnapshotPositions);
