@@ -14,12 +14,15 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.web.client.ResourceAccessException;
 
 
 import java.math.BigDecimal;
 import java.util.Currency;
 import java.util.List;
+import java.util.Optional;
 
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.hibernate.validator.internal.util.Contracts.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -122,7 +125,7 @@ public class DashboardServiceImplTest {
         )).thenReturn(new BigDecimal("65"));
 
         when(creditClient.getCredit(AUTHORIZATION_HEADER))
-                .thenReturn(creditResponse);
+                .thenReturn(Optional.of(creditResponse));
 
         when(creditSnapshotMapper.toCreditSnapshot(creditResponse))
                 .thenReturn(creditSnapshot);
@@ -237,7 +240,7 @@ public class DashboardServiceImplTest {
         )).thenReturn(BigDecimal.ZERO);
 
         when(creditClient.getCredit(AUTHORIZATION_HEADER))
-                .thenReturn(creditResponse);
+                .thenReturn(Optional.of(creditResponse));
 
         when(creditSnapshotMapper.toCreditSnapshot(creditResponse))
                 .thenReturn(creditSnapshot);
@@ -361,13 +364,7 @@ public class DashboardServiceImplTest {
         )).thenReturn(new BigDecimal("250"));
 
         when(creditClient.getCredit(AUTHORIZATION_HEADER))
-                .thenReturn(null);
-
-        when(creditSnapshotMapper.toCreditSnapshot(null))
-                .thenReturn(null);
-
-        when(remainingCreditCalculator.calculate(null))
-                .thenReturn(BigDecimal.ZERO);
+                .thenReturn(Optional.empty());
 
         when(netWorthCalculator.calculate(
                 new BigDecimal("1000"),
@@ -423,11 +420,8 @@ public class DashboardServiceImplTest {
         verify(creditClient)
                 .getCredit(AUTHORIZATION_HEADER);
 
-        verify(creditSnapshotMapper)
-                .toCreditSnapshot(null);
+        verifyNoInteractions(creditSnapshotMapper, remainingCreditCalculator);
 
-        verify(remainingCreditCalculator)
-                .calculate(null);
     }
     @Test
     void shouldBuildDashboardWithZeroRealizedProfitLoss() {
@@ -498,7 +492,7 @@ public class DashboardServiceImplTest {
         )).thenReturn(new BigDecimal("40"));
 
         when(creditClient.getCredit(AUTHORIZATION_HEADER))
-                .thenReturn(creditResponse);
+                .thenReturn(Optional.of(creditResponse));
 
         when(creditSnapshotMapper.toCreditSnapshot(creditResponse))
                 .thenReturn(creditSnapshot);
@@ -537,6 +531,83 @@ public class DashboardServiceImplTest {
 
         verify(creditClient)
                 .getCredit(AUTHORIZATION_HEADER);
+    }
+    @Test
+    void shouldThrowExceptionWhenCreditServiceIsUnavailable() {
+        // Arrange
+        PortfolioPositionDto position = org.mockito.Mockito.mock(
+                PortfolioPositionDto.class
+        );
+
+        PortfolioPositionsPageDto page = org.mockito.Mockito.mock(
+                PortfolioPositionsPageDto.class
+        );
+
+        PriceDto price = org.mockito.Mockito.mock(PriceDto.class);
+
+        TransactionSummaryDto transactionSummary =
+                new TransactionSummaryDto(new BigDecimal("50"));
+
+        PortfolioSnapshotPosition portfolioSnapshot =
+                new PortfolioSnapshotPosition(
+                        "MSFT",
+                        new BigDecimal("2"),
+                        new BigDecimal("500"),
+                        new BigDecimal("400"),
+                        USD
+                );
+
+        List<PortfolioSnapshotPosition> snapshots =
+                List.of(portfolioSnapshot);
+
+        when(page.content()).thenReturn(List.of(position));
+        when(position.ticker()).thenReturn("MSFT");
+
+        when(portfolioClient.getPortfolioPositions(AUTHORIZATION_HEADER))
+                .thenReturn(page);
+
+        when(marketClient.getPrice("MSFT"))
+                .thenReturn(price);
+
+        when(portfolioSnapshotMapper.toPortfolioSnapshotPosition(
+                position,
+                price
+        )).thenReturn(portfolioSnapshot);
+
+        when(portfolioValueCalculator.calculate(snapshots))
+                .thenReturn(new BigDecimal("1000"));
+
+        when(investedAmountCalculator.calculate(snapshots))
+                .thenReturn(new BigDecimal("800"));
+
+        when(profitLossCalculator.calculate(snapshots))
+                .thenReturn(new BigDecimal("200"));
+
+        when(portfolioClient.getTransactionSummary(AUTHORIZATION_HEADER))
+                .thenReturn(transactionSummary);
+
+        when(totalProfitLossCalculator.calculate(
+                new BigDecimal("200"),
+                new BigDecimal("50")
+        )).thenReturn(new BigDecimal("250"));
+
+        when(creditClient.getCredit(AUTHORIZATION_HEADER))
+                .thenThrow(new ResourceAccessException("Service unavailable"));
+
+        // Act & Assert
+        assertThatThrownBy(() ->
+                dashboardService.getDashboard(AUTHORIZATION_HEADER))
+                .isInstanceOf(ResourceAccessException.class)
+                .hasMessage("Service unavailable");
+
+        // Verification
+        verify(creditClient).getCredit(AUTHORIZATION_HEADER);
+
+        verifyNoInteractions(
+                creditSnapshotMapper,
+                remainingCreditCalculator,
+                netWorthCalculator
+        );
     }
 
     private void assertBigDecimalEquals(
