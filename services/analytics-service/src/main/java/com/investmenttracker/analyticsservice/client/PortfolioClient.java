@@ -8,6 +8,7 @@ import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
+import org.springframework.web.client.RestClientResponseException;
 
 @Slf4j
 @Component
@@ -26,11 +27,14 @@ public class PortfolioClient {
                 .retrieve()
                 .body(PortfolioPositionsPageDto.class);
        } catch (RestClientException e) {
-           log.atError()
+           var logBuilder = log.atError()
                    .addKeyValue("downStreamService", "portfolio-service")
                    .addKeyValue("endpoint", "/positions")
-                   .addKeyValue("exceptionType", e.getClass().getSimpleName())
-                   .log("Failed to retrieve portfolio positions");
+                   .addKeyValue("exceptionType", e.getClass().getSimpleName());
+           if (e instanceof RestClientResponseException responseException) {
+               logBuilder.addKeyValue("httpStatus", responseException.getStatusCode().value());
+           }
+                   logBuilder.log("Failed to retrieve portfolio positions");
            throw e;
        }
     }
@@ -42,11 +46,14 @@ public class PortfolioClient {
                     .retrieve()
                     .body(TransactionPageDto.class);
         } catch (RestClientException e) {
-            log.atError()
+            var logBuilder = log.atError()
                     .addKeyValue("downStreamService", "portfolio-service")
                     .addKeyValue("endpoint", "/transactions")
-                    .addKeyValue("exceptionType", e.getClass().getSimpleName())
-                    .log("Failed to retrieve transactions");
+                    .addKeyValue("exceptionType", e.getClass().getSimpleName());
+            if (e instanceof RestClientResponseException responseException) {
+                logBuilder.addKeyValue("httpStatus", responseException.getStatusCode().value());
+            }
+                    logBuilder.log("Failed to retrieve transactions");
             throw e;
         }
     }
@@ -58,11 +65,14 @@ public class PortfolioClient {
                     .retrieve()
                     .body(TransactionSummaryDto.class);
         } catch (RestClientException e) {
-            log.atError()
+            var logBuilder = log.atError()
                     .addKeyValue("downStreamService", "portfolio-service")
                     .addKeyValue("endpoint", "/transactions/summary")
-                    .addKeyValue("exceptionType", e.getClass().getSimpleName())
-                    .log("Failed to retrieve transaction summary");
+                    .addKeyValue("exceptionType", e.getClass().getSimpleName());
+            if (e instanceof RestClientResponseException responseException) {
+                logBuilder.addKeyValue("httpStatus", responseException.getStatusCode().value());
+            }
+                    logBuilder.log("Failed to retrieve transaction summary");
             throw e;
         }
     }
