@@ -15,3 +15,10 @@ services:
     base-url: ${MARKET_DATA_SERVICE_URL}
   credit:
     base-url: ${CREDIT_SERVICE_URL}
+logging:
+  level:
+    root: INFO
+    com.investmenttracker.analyticsservice: DEBUG
+  structured:
+    format:
+      console: ecs

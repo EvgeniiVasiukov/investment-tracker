@@ -10,12 +10,14 @@ import com.investmenttracker.analyticsservice.mapper.PortfolioSnapshotMapper;
 import com.investmenttracker.analyticsservice.model.CreditSnapshot;
 import com.investmenttracker.analyticsservice.model.PortfolioSnapshotPosition;
 import org.springframework.stereotype.Service;
+import lombok.extern.slf4j.Slf4j;
 
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.Currency;
 import java.util.List;
 
+@Slf4j
 @Service
 public class DashboardServiceImpl implements DashboardService {
 
@@ -50,6 +52,7 @@ public class DashboardServiceImpl implements DashboardService {
 
     @Override
     public DashboardDto getDashboard(String authToken) {
+        log.info("Getting dashboard");
         PortfolioPositionsPageDto page = portfolioClient.getPortfolioPositions(authToken);
 
         List<PortfolioSnapshotPosition> portfolioSnapshotPositions = buildPortfolioSnapshot(page.content());
@@ -68,7 +71,7 @@ public class DashboardServiceImpl implements DashboardService {
         var netWorth = netWorthCalculator.calculate(totalPortfolioValue, remainingCredit);
         var currency = resolveCurrency(portfolioSnapshotPositions);
 
-        return new DashboardDto(
+        var dashboard = new DashboardDto(
                 new MoneyDto(totalPortfolioValue, currency),
                 new MoneyDto(totalInvestedAmount, currency),
                 new MoneyDto(unrealizedProfitLoss, currency),
@@ -77,7 +80,11 @@ public class DashboardServiceImpl implements DashboardService {
                 new MoneyDto(realizedProfitLoss, currency),
                 new MoneyDto(totalProfitLoss, currency),
                 Instant.now());
-
+        log.info("Dashboard calculations completed successfully");
+        log.atDebug()
+                .addKeyValue("positionsCount", portfolioSnapshotPositions.size())
+                .log("Portfolio snapshot built");
+        return dashboard;
     }
 
     private List<PortfolioSnapshotPosition> buildPortfolioSnapshot(List<PortfolioPositionDto> positions) {
