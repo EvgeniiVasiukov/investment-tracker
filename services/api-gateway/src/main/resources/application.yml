@@ -52,3 +52,11 @@ server:
 
 jwt:
   secret: ${INVESTMENT_TRACKER_JWT_SECRET}
+management:
+  endpoint:
+    gateway:
+      access: read_only
+  endpoints:
+    web:
+      exposure:
+        include: health,gateway
