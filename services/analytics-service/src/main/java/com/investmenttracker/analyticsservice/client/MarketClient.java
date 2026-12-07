@@ -6,6 +6,7 @@ import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
+import org.springframework.web.client.RestClientResponseException;
 
 @Slf4j
 @Component
@@ -23,12 +24,15 @@ public class MarketClient {
                     .retrieve()
                     .body(PriceDto.class);
         } catch (RestClientException e) {
-            log.atError()
+            var logBuilder = log.atError()
                     .addKeyValue("downStreamService", "market-data-service")
                     .addKeyValue("endpoint", "/prices/{ticker}")
                     .addKeyValue("ticker", ticker)
-                    .addKeyValue("exceptionType", e.getClass().getSimpleName())
-                    .log("Failed to retrieve market price");
+                    .addKeyValue("exceptionType", e.getClass().getSimpleName());
+            if (e instanceof RestClientResponseException responseException) {
+                logBuilder.addKeyValue("httpStatus", responseException.getStatusCode().value());
+            }
+            logBuilder.log("Failed to retrieve market price");
             throw e;
         }
     }
