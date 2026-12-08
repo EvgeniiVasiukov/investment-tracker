@@ -60,16 +60,9 @@ public class DashboardServiceImplTest {
 
     @Test
     void shouldBuildDashboard() {
-        PortfolioPositionDto position = org.mockito.Mockito.mock(
-                PortfolioPositionDto.class
-        );
-        PortfolioPositionsPageDto page = org.mockito.Mockito.mock(
-                PortfolioPositionsPageDto.class
-        );
-        PriceDto price = org.mockito.Mockito.mock(PriceDto.class);
-        CreditResponse creditResponse = org.mockito.Mockito.mock(
-                CreditResponse.class
-        );
+        PortfolioPositionDto position = mock(PortfolioPositionDto.class);
+        PriceDto price = mock(PriceDto.class);
+        CreditResponse creditResponse = mock(CreditResponse.class);
 
         TransactionSummaryDto transactionSummary =
                 new TransactionSummaryDto(new BigDecimal("25"));
@@ -93,11 +86,10 @@ public class DashboardServiceImplTest {
         List<PortfolioSnapshotPosition> snapshots =
                 List.of(portfolioSnapshot);
 
-        when(page.content()).thenReturn(positions);
         when(position.ticker()).thenReturn("NVDA");
 
-        when(portfolioClient.getPortfolioPositions(AUTHORIZATION_HEADER))
-                .thenReturn(page);
+        when(portfolioClient.getAllPortfolioPositions(AUTHORIZATION_HEADER))
+                .thenReturn(positions);
 
         when(marketClient.getPrice("NVDA"))
                 .thenReturn(price);
@@ -186,7 +178,7 @@ public class DashboardServiceImplTest {
         assertNotNull(result.calculatedAt());
 
         verify(portfolioClient)
-                .getPortfolioPositions(AUTHORIZATION_HEADER);
+                .getAllPortfolioPositions(AUTHORIZATION_HEADER);
 
         verify(portfolioClient)
                 .getTransactionSummary(AUTHORIZATION_HEADER);
@@ -199,12 +191,7 @@ public class DashboardServiceImplTest {
     }
     @Test
     void shouldBuildDashboardForEmptyPortfolio() {
-        PortfolioPositionsPageDto page = org.mockito.Mockito.mock(
-                PortfolioPositionsPageDto.class
-        );
-        CreditResponse creditResponse = org.mockito.Mockito.mock(
-                CreditResponse.class
-        );
+        CreditResponse creditResponse = mock(CreditResponse.class);
 
         TransactionSummaryDto transactionSummary =
                 new TransactionSummaryDto(BigDecimal.ZERO);
@@ -217,10 +204,8 @@ public class DashboardServiceImplTest {
 
         List<PortfolioSnapshotPosition> emptySnapshot = List.of();
 
-        when(page.content()).thenReturn(List.of());
-
-        when(portfolioClient.getPortfolioPositions(AUTHORIZATION_HEADER))
-                .thenReturn(page);
+        when(portfolioClient.getAllPortfolioPositions(AUTHORIZATION_HEADER))
+                .thenReturn(List.of());
 
         when(portfolioValueCalculator.calculate(emptySnapshot))
                 .thenReturn(BigDecimal.ZERO);
@@ -300,22 +285,18 @@ public class DashboardServiceImplTest {
         assertNull(result.netWorth().currency());
 
         verify(portfolioClient)
+                .getAllPortfolioPositions(AUTHORIZATION_HEADER);
+
+        verify(portfolioClient)
                 .getTransactionSummary(AUTHORIZATION_HEADER);
 
-        verify(marketClient, never()).getPrice(
-                org.mockito.ArgumentMatchers.anyString()
-        );
+        verify(marketClient, never()).getPrice(anyString());
     }
 
     @Test
     void shouldBuildDashboardWhenUserHasNoCredit() {
-        PortfolioPositionDto position = org.mockito.Mockito.mock(
-                PortfolioPositionDto.class
-        );
-        PortfolioPositionsPageDto page = org.mockito.Mockito.mock(
-                PortfolioPositionsPageDto.class
-        );
-        PriceDto price = org.mockito.Mockito.mock(PriceDto.class);
+        PortfolioPositionDto position = mock(PortfolioPositionDto.class);
+        PriceDto price = mock(PriceDto.class);
 
         TransactionSummaryDto transactionSummary =
                 new TransactionSummaryDto(new BigDecimal("50"));
@@ -332,11 +313,10 @@ public class DashboardServiceImplTest {
         List<PortfolioSnapshotPosition> snapshots =
                 List.of(portfolioSnapshot);
 
-        when(page.content()).thenReturn(List.of(position));
         when(position.ticker()).thenReturn("MSFT");
 
-        when(portfolioClient.getPortfolioPositions(AUTHORIZATION_HEADER))
-                .thenReturn(page);
+        when(portfolioClient.getAllPortfolioPositions(AUTHORIZATION_HEADER))
+                .thenReturn(List.of(position));
 
         when(marketClient.getPrice("MSFT"))
                 .thenReturn(price);
@@ -415,26 +395,24 @@ public class DashboardServiceImplTest {
         );
 
         verify(portfolioClient)
+                .getAllPortfolioPositions(AUTHORIZATION_HEADER);
+
+        verify(portfolioClient)
                 .getTransactionSummary(AUTHORIZATION_HEADER);
 
         verify(creditClient)
                 .getCredit(AUTHORIZATION_HEADER);
 
-        verifyNoInteractions(creditSnapshotMapper, remainingCreditCalculator);
-
+        verifyNoInteractions(
+                creditSnapshotMapper,
+                remainingCreditCalculator
+        );
     }
     @Test
     void shouldBuildDashboardWithZeroRealizedProfitLoss() {
-        PortfolioPositionDto position = org.mockito.Mockito.mock(
-                PortfolioPositionDto.class
-        );
-        PortfolioPositionsPageDto page = org.mockito.Mockito.mock(
-                PortfolioPositionsPageDto.class
-        );
-        PriceDto price = org.mockito.Mockito.mock(PriceDto.class);
-        CreditResponse creditResponse = org.mockito.Mockito.mock(
-                CreditResponse.class
-        );
+        PortfolioPositionDto position = mock(PortfolioPositionDto.class);
+        PriceDto price = mock(PriceDto.class);
+        CreditResponse creditResponse = mock(CreditResponse.class);
 
         TransactionSummaryDto transactionSummary =
                 new TransactionSummaryDto(BigDecimal.ZERO);
@@ -457,14 +435,11 @@ public class DashboardServiceImplTest {
         List<PortfolioSnapshotPosition> snapshots =
                 List.of(portfolioSnapshot);
 
-        when(page.content())
-                .thenReturn(List.of(position));
-
         when(position.ticker())
                 .thenReturn("NVDA");
 
-        when(portfolioClient.getPortfolioPositions(AUTHORIZATION_HEADER))
-                .thenReturn(page);
+        when(portfolioClient.getAllPortfolioPositions(AUTHORIZATION_HEADER))
+                .thenReturn(List.of(position));
 
         when(marketClient.getPrice("NVDA"))
                 .thenReturn(price);
@@ -524,7 +499,7 @@ public class DashboardServiceImplTest {
         );
 
         verify(portfolioClient)
-                .getPortfolioPositions(AUTHORIZATION_HEADER);
+                .getAllPortfolioPositions(AUTHORIZATION_HEADER);
 
         verify(portfolioClient)
                 .getTransactionSummary(AUTHORIZATION_HEADER);
@@ -534,16 +509,9 @@ public class DashboardServiceImplTest {
     }
     @Test
     void shouldThrowExceptionWhenCreditServiceIsUnavailable() {
-        // Arrange
-        PortfolioPositionDto position = org.mockito.Mockito.mock(
-                PortfolioPositionDto.class
-        );
-
-        PortfolioPositionsPageDto page = org.mockito.Mockito.mock(
-                PortfolioPositionsPageDto.class
-        );
-
-        PriceDto price = org.mockito.Mockito.mock(PriceDto.class);
+// Arrange
+        PortfolioPositionDto position = mock(PortfolioPositionDto.class);
+        PriceDto price = mock(PriceDto.class);
 
         TransactionSummaryDto transactionSummary =
                 new TransactionSummaryDto(new BigDecimal("50"));
@@ -560,11 +528,10 @@ public class DashboardServiceImplTest {
         List<PortfolioSnapshotPosition> snapshots =
                 List.of(portfolioSnapshot);
 
-        when(page.content()).thenReturn(List.of(position));
         when(position.ticker()).thenReturn("MSFT");
 
-        when(portfolioClient.getPortfolioPositions(AUTHORIZATION_HEADER))
-                .thenReturn(page);
+        when(portfolioClient.getAllPortfolioPositions(AUTHORIZATION_HEADER))
+                .thenReturn(List.of(position));
 
         when(marketClient.getPrice("MSFT"))
                 .thenReturn(price);
@@ -594,14 +561,18 @@ public class DashboardServiceImplTest {
         when(creditClient.getCredit(AUTHORIZATION_HEADER))
                 .thenThrow(new ResourceAccessException("Service unavailable"));
 
-        // Act & Assert
+// Act & Assert
         assertThatThrownBy(() ->
                 dashboardService.getDashboard(AUTHORIZATION_HEADER))
                 .isInstanceOf(ResourceAccessException.class)
                 .hasMessage("Service unavailable");
 
-        // Verification
-        verify(creditClient).getCredit(AUTHORIZATION_HEADER);
+// Verification
+        verify(portfolioClient)
+                .getAllPortfolioPositions(AUTHORIZATION_HEADER);
+
+        verify(creditClient)
+                .getCredit(AUTHORIZATION_HEADER);
 
         verifyNoInteractions(
                 creditSnapshotMapper,

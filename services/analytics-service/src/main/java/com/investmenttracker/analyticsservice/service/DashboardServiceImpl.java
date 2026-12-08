@@ -53,9 +53,9 @@ public class DashboardServiceImpl implements DashboardService {
     @Override
     public DashboardDto getDashboard(String authToken) {
         log.info("Getting dashboard");
-        PortfolioPositionsPageDto page = portfolioClient.getPortfolioPositions(authToken);
+        List<PortfolioPositionDto> allPortfolioPositions = portfolioClient.getAllPortfolioPositions(authToken);
 
-        List<PortfolioSnapshotPosition> portfolioSnapshotPositions = buildPortfolioSnapshot(page.content());
+        List<PortfolioSnapshotPosition> portfolioSnapshotPositions = buildPortfolioSnapshot(allPortfolioPositions);
         var totalPortfolioValue = portfolioValueCalculator.calculate(portfolioSnapshotPositions);
         var totalInvestedAmount = investedAmountCalculator.calculate(portfolioSnapshotPositions);
         var unrealizedProfitLoss = profitLossCalculator.calculate(portfolioSnapshotPositions);
