@@ -63,6 +63,11 @@ public class PortfolioClient {
             positions.addAll(response.content());
             page++;
         } while (page < response.totalPages());
+        if (positions.size() != response.totalElements()) {
+            throw new RestClientException(
+                    "Aggregated position count does not match expected number of elements: exected %d, actual %d"
+                            .formatted(response.totalElements(), positions.size()));
+        }
         return positions;
     }
 
