@@ -26,7 +26,7 @@ public class PortfolioClient {
 
     public PortfolioPositionsPageDto getPortfolioPositions(String authorizationHeader, int page, int size) {
        try {
-           return restClient.get()
+           var response =  restClient.get()
                 .uri(uriBuilder -> uriBuilder
                         .path("/positions")
                         .queryParam("page", page)
@@ -36,6 +36,8 @@ public class PortfolioClient {
                 .header("Authorization", authorizationHeader)
                 .retrieve()
                 .body(PortfolioPositionsPageDto.class);
+           validatePageResponse(response, page);
+           return response;
        } catch (RestClientException e) {
            var logBuilder = log.atError()
                    .addKeyValue("downStreamService", "portfolio-service")
@@ -100,6 +102,21 @@ public class PortfolioClient {
             }
                     logBuilder.log("Failed to retrieve transaction summary");
             throw e;
+        }
+    }
+
+    private void validatePageResponse(PortfolioPositionsPageDto response, int requestedPage) {
+        if (response == null) {
+            throw new RestClientException("Portfolion positions returned a null page response");
+        }
+        if (response.content() == null) {
+            throw new RestClientException("Portfolio service returned null page content");
+        }
+        if (response.number() != requestedPage) {
+            throw new RestClientException("Portfolio service returned a different page number");
+        }
+        if (response.totalPages() < 0) {
+            throw new RestClientException("Portfolio service returned a negative number of pages");
         }
     }
 
