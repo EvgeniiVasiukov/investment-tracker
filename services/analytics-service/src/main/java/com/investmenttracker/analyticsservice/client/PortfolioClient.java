@@ -1,5 +1,6 @@
 package com.investmenttracker.analyticsservice.client;
 
+import com.investmenttracker.analyticsservice.dto.PortfolioPositionDto;
 import com.investmenttracker.analyticsservice.dto.PortfolioPositionsPageDto;
 import com.investmenttracker.analyticsservice.dto.TransactionPageDto;
 import com.investmenttracker.analyticsservice.dto.TransactionSummaryDto;
@@ -10,19 +11,28 @@ import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestClientResponseException;
 
+import java.util.ArrayList;
+import java.util.List;
+
 @Slf4j
 @Component
 public class PortfolioClient {
+    private static final int PAGE_SIZE = 20;
     private final RestClient restClient;
 
     public PortfolioClient(@Qualifier("portfolioRestClient") RestClient restClient) {
         this.restClient = restClient;
     }
 
-    public PortfolioPositionsPageDto getPortfolioPositions(String authorizationHeader) {
+    public PortfolioPositionsPageDto getPortfolioPositions(String authorizationHeader, int page, int size) {
        try {
            return restClient.get()
-                .uri("/positions")
+                .uri(uriBuilder -> uriBuilder
+                        .path("/positions")
+                        .queryParam("page", page)
+                        .queryParam("size", size)
+                        .queryParam("sort", "id,asc")
+                        .build())
                 .header("Authorization", authorizationHeader)
                 .retrieve()
                 .body(PortfolioPositionsPageDto.class);
@@ -30,6 +40,8 @@ public class PortfolioClient {
            var logBuilder = log.atError()
                    .addKeyValue("downStreamService", "portfolio-service")
                    .addKeyValue("endpoint", "/positions")
+                   .addKeyValue("page", page)
+                   .addKeyValue("size", size)
                    .addKeyValue("exceptionType", e.getClass().getSimpleName());
            if (e instanceof RestClientResponseException responseException) {
                logBuilder.addKeyValue("httpStatus", responseException.getStatusCode().value());
@@ -38,6 +50,20 @@ public class PortfolioClient {
            throw e;
        }
     }
+
+    public List<PortfolioPositionDto> getAllPortfolioPositions(String authorizationHeader) {
+        List<PortfolioPositionDto> positions = new ArrayList<>();
+        int page = 0;
+        PortfolioPositionsPageDto response;
+
+        do {
+            response = getPortfolioPositions(authorizationHeader, page, PAGE_SIZE);
+            positions.addAll(response.content());
+            page++;
+        } while (page < response.totalPages());
+        return positions;
+    }
+
     public TransactionPageDto getTransactions(String authorizationHeader) {
         try {
             return restClient.get()
