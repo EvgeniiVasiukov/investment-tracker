@@ -144,6 +144,7 @@ services:
       CREDIT_SERVICE_URL: http://credit-service:8083
       ANALYTICS_SERVICE_URL: http://analytics-service:8087
       INVESTMENT_TRACKER_JWT_SECRET: ${INVESTMENT_TRACKER_JWT_SECRET}
+      FRONTEND_ORIGIN: http://localhost:5173
     depends_on:
       - user-service
       - portfolio-service
