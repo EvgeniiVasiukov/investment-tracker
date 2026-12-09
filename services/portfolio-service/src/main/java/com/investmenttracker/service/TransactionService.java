@@ -78,11 +78,7 @@ public class TransactionService {
 
     public TransactionSummaryResponse getTransactionSummary(){
         Long userId = SecurityUtils.getCurrentUserId();
-        BigDecimal realizedProfitLoss = transactionRepository.sumRealizedProfitLoss(userId);
-        if (realizedProfitLoss == null) {
-            return new TransactionSummaryResponse(BigDecimal.ZERO);
-        }
-        return new TransactionSummaryResponse(realizedProfitLoss);
+        return transactionRepository.getTransactionSummary(userId);
     }
 
     private Position createNewPosition(BuyTransactionRequest request, String ticker, Long userId) {
