@@ -10,6 +10,7 @@ public record DashboardDto(
         MoneyDto netWorth,
         MoneyDto realizedProfitLoss,
         MoneyDto totalProfitLoss,
-        Instant calculatedAt
+        Instant calculatedAt,
+        boolean empty
 ) {
 }
