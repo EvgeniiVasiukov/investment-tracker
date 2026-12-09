@@ -3,6 +3,7 @@ package com.investmenttracker.dto.response;
 import java.math.BigDecimal;
 
 public record TransactionSummaryResponse(
-        BigDecimal realizedProfitLoss
+        BigDecimal realizedProfitLoss,
+        long totalTransactions
 ) {
 }

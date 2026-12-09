@@ -16,6 +16,7 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.Currency;
 import java.util.List;
+import java.util.Optional;
 
 @Slf4j
 @Service
@@ -62,8 +63,10 @@ public class DashboardServiceImpl implements DashboardService {
         var transactionSummary = portfolioClient.getTransactionSummary(authToken);
         var realizedProfitLoss = transactionSummary.realizedProfitLoss();
         var totalProfitLoss = totalProfitLossCalculator.calculate(unrealizedProfitLoss, realizedProfitLoss);
+        Optional<CreditResponse> credit = creditClient.getCredit(authToken);
+        boolean empty = credit.isEmpty() && allPortfolioPositions.isEmpty() && (transactionSummary.totalTransactions() == 0);
 
-        var remainingCredit = creditClient.getCredit(authToken)
+        var remainingCredit = credit
                 .map(this::buildCreditSnapshot)
                 .map(remainingCreditCalculator::calculate)
                 .orElse(BigDecimal.ZERO);
@@ -79,7 +82,9 @@ public class DashboardServiceImpl implements DashboardService {
                 new MoneyDto(netWorth, currency),
                 new MoneyDto(realizedProfitLoss, currency),
                 new MoneyDto(totalProfitLoss, currency),
-                Instant.now());
+                Instant.now(),
+                empty)
+        ;
         log.info("Dashboard calculations completed successfully");
         log.atDebug()
                 .addKeyValue("positionsCount", portfolioSnapshotPositions.size())

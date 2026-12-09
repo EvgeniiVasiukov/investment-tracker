@@ -83,13 +83,34 @@ export function DashBoardPage() {
 
     if (!state.data) {
         return (
-            <p className="text-sm text-muted-foreground">
-                No dashboard data available.
-            </p>
+            <ErrorState
+                title="Unable to load Dashboard"
+                message="No dashboard data received."
+                onRetry={handleRetry}
+            />
         )
     }
 
     const dashboard = state.data
+
+    if (dashboard.empty) {
+        return (
+            <div className="space-y-6">
+                <h1 className="text-2xl font-bold">
+                    Dashboard
+                </h1>
+                <div className="flex min-h-[300px] flex-col items-center justify-center gap-2 rounded-lg border border-dashed p-6 text-center">
+                    <h2 className="text-lg font-semibold">
+                    No financial data yet
+                    </h2>
+
+                    <p className="text-sm text-muted-foreground">
+                        Your dashboard will display financial metrics once you have investments or credits
+                    </p>
+                </div>
+            </div>
+        )
+    }
 
     return (
         <div className="space-y-6">

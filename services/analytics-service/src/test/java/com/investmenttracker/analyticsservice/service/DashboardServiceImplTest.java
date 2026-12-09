@@ -23,9 +23,9 @@ import java.util.List;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.InstanceOfAssertFactories.BIG_DECIMAL;
 import static org.hibernate.validator.internal.util.Contracts.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
@@ -65,7 +65,7 @@ public class DashboardServiceImplTest {
         CreditResponse creditResponse = mock(CreditResponse.class);
 
         TransactionSummaryDto transactionSummary =
-                new TransactionSummaryDto(new BigDecimal("25"));
+                new TransactionSummaryDto(new BigDecimal("25"), 3);
 
         PortfolioSnapshotPosition portfolioSnapshot =
                 new PortfolioSnapshotPosition(
@@ -194,7 +194,7 @@ public class DashboardServiceImplTest {
         CreditResponse creditResponse = mock(CreditResponse.class);
 
         TransactionSummaryDto transactionSummary =
-                new TransactionSummaryDto(BigDecimal.ZERO);
+                new TransactionSummaryDto(BigDecimal.ZERO, 0);
 
         CreditSnapshot creditSnapshot =
                 new CreditSnapshot(
@@ -299,7 +299,7 @@ public class DashboardServiceImplTest {
         PriceDto price = mock(PriceDto.class);
 
         TransactionSummaryDto transactionSummary =
-                new TransactionSummaryDto(new BigDecimal("50"));
+                new TransactionSummaryDto(new BigDecimal("50"), 4);
 
         PortfolioSnapshotPosition portfolioSnapshot =
                 new PortfolioSnapshotPosition(
@@ -415,7 +415,7 @@ public class DashboardServiceImplTest {
         CreditResponse creditResponse = mock(CreditResponse.class);
 
         TransactionSummaryDto transactionSummary =
-                new TransactionSummaryDto(BigDecimal.ZERO);
+                new TransactionSummaryDto(BigDecimal.ZERO, 1);
 
         PortfolioSnapshotPosition portfolioSnapshot =
                 new PortfolioSnapshotPosition(
@@ -514,7 +514,7 @@ public class DashboardServiceImplTest {
         PriceDto price = mock(PriceDto.class);
 
         TransactionSummaryDto transactionSummary =
-                new TransactionSummaryDto(new BigDecimal("50"));
+                new TransactionSummaryDto(new BigDecimal("50"), 4);
 
         PortfolioSnapshotPosition portfolioSnapshot =
                 new PortfolioSnapshotPosition(
@@ -579,6 +579,62 @@ public class DashboardServiceImplTest {
                 remainingCreditCalculator,
                 netWorthCalculator
         );
+    }
+
+    @Test
+    void shouldReturnEmptyDashboardWhenUserHasNoFinancialData() {
+        TransactionSummaryDto transactionSummaryDto = new TransactionSummaryDto(BigDecimal.ZERO, 0);
+        List<PortfolioSnapshotPosition> emptySnapshot = List.of();
+
+        when(portfolioClient.getAllPortfolioPositions(AUTHORIZATION_HEADER)).thenReturn(List.of());
+        when(portfolioClient.getTransactionSummary(AUTHORIZATION_HEADER)).thenReturn(transactionSummaryDto);
+        when(creditClient.getCredit(AUTHORIZATION_HEADER)).thenReturn(Optional.empty());
+
+        when(portfolioValueCalculator.calculate(emptySnapshot)).thenReturn(BigDecimal.ZERO);
+        when(investedAmountCalculator.calculate(emptySnapshot)).thenReturn(BigDecimal.ZERO);
+        when(profitLossCalculator.calculate(emptySnapshot)).thenReturn(BigDecimal.ZERO);
+        when(totalProfitLossCalculator.calculate(BigDecimal.ZERO, BigDecimal.ZERO)).thenReturn(BigDecimal.ZERO);
+        when(netWorthCalculator.calculate(BigDecimal.ZERO, BigDecimal.ZERO)).thenReturn(BigDecimal.ZERO);
+
+        DashboardDto rersult = dashboardService.getDashboard(AUTHORIZATION_HEADER);
+
+        assertTrue(rersult.empty());
+        assertBigDecimalEquals("0", rersult.remainingCreditBalance().amount());
+        assertBigDecimalEquals("0", rersult.netWorth().amount());
+        assertBigDecimalEquals("0", rersult.totalProfitLoss().amount());
+        assertBigDecimalEquals("0", rersult.realizedProfitLoss().amount());
+        assertBigDecimalEquals("0", rersult.totalPortfolioValue().amount());
+        assertBigDecimalEquals("0", rersult.totalInvestedAmount().amount());
+        assertBigDecimalEquals("0", rersult.unrealizedProfitLoss().amount());
+        assertNotNull(rersult.calculatedAt());
+    }
+
+    @Test
+    void shouldReturnNonEmptyDashboardWhenOnlyTransactionHistoryExists() {
+        TransactionSummaryDto transactionSummaryDto = new TransactionSummaryDto(BigDecimal.ZERO, 2);
+        List<PortfolioSnapshotPosition> emptySnapshot = List.of();
+
+        when(portfolioClient.getAllPortfolioPositions(AUTHORIZATION_HEADER)).thenReturn(List.of());
+        when(portfolioClient.getTransactionSummary(AUTHORIZATION_HEADER)).thenReturn(transactionSummaryDto);
+        when(creditClient.getCredit(AUTHORIZATION_HEADER)).thenReturn(Optional.empty());
+
+        when(portfolioValueCalculator.calculate(emptySnapshot)).thenReturn(BigDecimal.ZERO);
+        when(investedAmountCalculator.calculate(emptySnapshot)).thenReturn(BigDecimal.ZERO);
+        when(profitLossCalculator.calculate(emptySnapshot)).thenReturn(BigDecimal.ZERO);
+        when(totalProfitLossCalculator.calculate(BigDecimal.ZERO, BigDecimal.ZERO)).thenReturn(BigDecimal.ZERO);
+        when(netWorthCalculator.calculate(BigDecimal.ZERO, BigDecimal.ZERO)).thenReturn(BigDecimal.ZERO);
+
+        DashboardDto rersult = dashboardService.getDashboard(AUTHORIZATION_HEADER);
+
+        assertFalse(rersult.empty());
+        assertBigDecimalEquals("0", rersult.remainingCreditBalance().amount());
+        assertBigDecimalEquals("0", rersult.netWorth().amount());
+        assertBigDecimalEquals("0", rersult.totalProfitLoss().amount());
+        assertBigDecimalEquals("0", rersult.realizedProfitLoss().amount());
+        assertBigDecimalEquals("0", rersult.totalPortfolioValue().amount());
+        assertBigDecimalEquals("0", rersult.totalInvestedAmount().amount());
+        assertBigDecimalEquals("0", rersult.unrealizedProfitLoss().amount());
+        assertNotNull(rersult.calculatedAt());
     }
 
     private void assertBigDecimalEquals(

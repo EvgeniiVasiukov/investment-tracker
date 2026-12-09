@@ -717,9 +717,13 @@ class TransactionServiceTest {
     }
 
     @Test
-    void shouldReturnZeroWhenNoRealizedProfitLossExists() {
-        when(transactionRepository.sumRealizedProfitLoss(1L))
-                .thenReturn(null);
+    void shouldReturnTransactionSummaryForCurrentUser() {
+        TransactionSummaryResponse expected =
+                new TransactionSummaryResponse(
+                        BigDecimal.valueOf(70), 3L);
+
+        when(transactionRepository.getTransactionSummary(1L))
+                .thenReturn(expected);
 
         try (MockedStatic<SecurityUtils> securityUtilsMock =
                      Mockito.mockStatic(SecurityUtils.class)) {
@@ -731,13 +735,10 @@ class TransactionServiceTest {
             TransactionSummaryResponse result =
                     transactionService.getTransactionSummary();
 
-            Assertions.assertEquals(
-                    0,
-                    result.realizedProfitLoss().compareTo(BigDecimal.ZERO)
-            );
+            assertEquals(expected, result);
 
             verify(transactionRepository)
-                    .sumRealizedProfitLoss(1L);
+                    .getTransactionSummary(1L);
         }
     }
 }
