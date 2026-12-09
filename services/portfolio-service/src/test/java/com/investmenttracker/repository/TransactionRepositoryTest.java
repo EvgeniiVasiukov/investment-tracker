@@ -4,22 +4,15 @@ import com.investmenttracker.dto.response.TransactionSummaryResponse;
 import com.investmenttracker.entity.Currency;
 import com.investmenttracker.entity.Transaction;
 import com.investmenttracker.entity.TransactionType;
-import com.investmenttracker.security.SecurityUtils;
-import com.investmenttracker.service.TransactionService;
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
-import org.mockito.MockedStatic;
-import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.Optional;
-
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
 
 @DataJpaTest
 public class TransactionRepositoryTest {
@@ -50,7 +43,7 @@ public class TransactionRepositoryTest {
         Assertions.assertEquals(Currency.USD, byId.get().getCurrency());
     }
     @Test
-    void shouldSumRealizedProfitLossForUser() {
+    void shoulReturnTransactionSummaryForUser() {
         transactionRepository.save(Transaction.builder()
                 .userId(1L)
                 .transactionType(TransactionType.BUY)
@@ -106,12 +99,13 @@ public class TransactionRepositoryTest {
         transactionRepository.flush();
         entityManager.clear();
 
-        BigDecimal result = transactionRepository.sumRealizedProfitLoss(1L);
+        TransactionSummaryResponse result = transactionRepository.getTransactionSummary(1L);
 
         Assertions.assertEquals(
                 0,
-                result.compareTo(BigDecimal.valueOf(70))
+                result.realizedProfitLoss().compareTo(BigDecimal.valueOf(70))
         );
+        Assertions.assertEquals(3L, result.totalTransactions());
     }
 
 }
