@@ -108,4 +108,32 @@ public class TransactionRepositoryTest {
         Assertions.assertEquals(3L, result.totalTransactions());
     }
 
+    @Test
+    void shouldReturnZeroSummaryWhenNoTransactionsExist() {
+        TransactionSummaryResponse result = transactionRepository.getTransactionSummary(1L);
+        Assertions.assertEquals(0, result.realizedProfitLoss().compareTo(BigDecimal.ZERO));
+        Assertions.assertEquals(0L, result.totalTransactions());
+    }
+
+    @Test
+    void shouldReturnZeroProfitLossWhenOnlyBuyTransactionsExist() {
+        transactionRepository.save(Transaction.builder()
+                .userId(1L)
+                .transactionType(TransactionType.BUY)
+                .ticker("NVDA")
+                .quantity(BigDecimal.ONE)
+                .price(BigDecimal.TEN)
+                .currency(Currency.USD)
+                .fees(BigDecimal.ZERO)
+                .tax(BigDecimal.ZERO)
+                .realizedProfitLoss(null)
+                        .transactionDate(LocalDateTime.now())
+                .build()
+        );
+        transactionRepository.flush();
+        entityManager.clear();
+        TransactionSummaryResponse result = transactionRepository.getTransactionSummary(1L);
+        Assertions.assertEquals(0, result.realizedProfitLoss().compareTo(BigDecimal.ZERO));
+        Assertions.assertEquals(1L, result.totalTransactions());
+    }
 }
