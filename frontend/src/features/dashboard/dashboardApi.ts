@@ -14,6 +14,7 @@ export interface Dashboard {
     realizedProfitLoss: Money
     totalProfitLoss: Money
     calculatedAt: string
+    empty: boolean
 }
 
 export function getDashboard(): Promise<Dashboard> {
