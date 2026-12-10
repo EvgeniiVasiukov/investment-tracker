@@ -19,10 +19,14 @@ public class MarketClient {
 
     public PriceDto getPrice(String ticker) {
         try {
-            return restClient.get()
+            var response = restClient.get()
                     .uri("/prices/{ticker}", ticker)
                     .retrieve()
                     .body(PriceDto.class);
+            if (response == null) {
+                throw new RestClientException("Market data service returned null response for ticker: " + ticker);
+            }
+            return response;
         } catch (RestClientException e) {
             var logBuilder = log.atError()
                     .addKeyValue("downStreamService", "market-data-service")
