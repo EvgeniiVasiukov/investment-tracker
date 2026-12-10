@@ -3,8 +3,10 @@ package com.investmenttracker.analyticsservice.client;
 import com.github.tomakehurst.wiremock.WireMockServer;
 import com.investmenttracker.analyticsservice.dto.PortfolioPositionDto;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.web.client.HttpServerErrorException;
 import org.springframework.web.client.RestClient;
 
 import java.util.List;
@@ -114,6 +116,27 @@ public class PortfolioClientTest {
         assertThat(result).isEmpty();
         wireMockServer.verify(1, getRequestedFor(urlPathEqualTo("/positions")));
         wireMockServer.verify(1, getRequestedFor(urlPathEqualTo("/positions")).withQueryParam("page", equalTo("0")));
+    }
+
+    @Test
+    void shouldThrowExceptionWhenSecondPageRetrievalFails() {
+        wireMockServer.stubFor(get(urlPathEqualTo("/positions"))
+                .withQueryParam("page", equalTo("0"))
+                .withQueryParam("size", equalTo("20"))
+                .withQueryParam("sort", equalTo("id,asc"))
+                .withHeader("Authorization", equalTo(AUTHORIZATION_HEADER))
+                .willReturn(okJson(generatePortfolioJson(1, 20, 0, 21, 2))));
+        wireMockServer.stubFor(get(urlPathEqualTo("/positions"))
+                .withQueryParam("page", equalTo("1"))
+                .withQueryParam("size", equalTo("20"))
+                .withQueryParam("sort", equalTo("id,asc"))
+                .withHeader("Authorization", equalTo(AUTHORIZATION_HEADER))
+                .willReturn(serverError()));
+
+        Assertions.assertThrows(HttpServerErrorException.InternalServerError.class, () -> portfolioClient.getAllPortfolioPositions(AUTHORIZATION_HEADER));
+        wireMockServer.verify(2, getRequestedFor(urlPathEqualTo("/positions")));
+        wireMockServer.verify(1, getRequestedFor(urlPathEqualTo("/positions")).withQueryParam("page", equalTo("0")));
+        wireMockServer.verify(1, getRequestedFor(urlPathEqualTo("/positions")).withQueryParam("page", equalTo("1")));
     }
 
     private String generatePositionsJson(int from, int to) {
