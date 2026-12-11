@@ -1,8 +1,6 @@
 package com.investmenttracker.client;
 
-import com.investmenttracker.client.dto.AlphaVantageGlobalQuoteResponse;
 import com.investmenttracker.client.dto.FinnHubResponse;
-import com.investmenttracker.config.AlphaVantageProperties;
 import com.investmenttracker.config.FinnHubProperties;
 import com.investmenttracker.dto.PriceDto;
 import com.investmenttracker.exception.MarketDataProviderException;
