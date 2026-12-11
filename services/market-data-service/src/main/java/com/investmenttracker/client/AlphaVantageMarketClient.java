@@ -80,6 +80,12 @@ public class AlphaVantageMarketClient implements MarketDataClient {
        }
 
     }
+
+    @Override
+    public MarketDataProvider getMarketDataProvider() {
+        return MarketDataProvider.ALPHA_VANTAGE;
+    }
+
     private PriceDto toPriceDto(AlphaVantageGlobalQuoteResponse response) {
         return  new PriceDto(
                 response.globalQuote().symbol(),

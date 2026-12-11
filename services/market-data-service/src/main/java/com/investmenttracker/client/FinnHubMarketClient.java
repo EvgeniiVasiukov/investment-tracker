@@ -44,6 +44,11 @@ public class FinnHubMarketClient implements MarketDataClient {
         }
     }
 
+    @Override
+    public MarketDataProvider getMarketDataProvider() {
+        return MarketDataProvider.FINNHUB;
+    }
+
     private void validateResponse(FinnHubResponse response) {
         if (response == null || response.currentPrice() == null) {
             throw new MarketDataProviderException("Received invalid response from FinnHub API");
