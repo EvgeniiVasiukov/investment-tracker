@@ -5,5 +5,4 @@ import com.investmenttracker.model.MarketDataProvider;
 
 public interface MarketDataClient {
     PriceDto getPrice(String ticker);
-    MarketDataProvider getMarketDataProvider();
 }
