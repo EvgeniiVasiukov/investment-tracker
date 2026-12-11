@@ -22,7 +22,7 @@ import java.time.Instant;
 
 @Component("alphaVantageMarketClient")
 @Slf4j
-public class AlphaVantageMarketClient implements MarketDataClient {
+public class AlphaVantageMarketClient implements ProviderMarketDataClient {
     private final AlphaVantageProperties properties;
     private final RestClient restClient;
 

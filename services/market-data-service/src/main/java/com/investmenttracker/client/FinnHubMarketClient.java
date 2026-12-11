@@ -16,7 +16,7 @@ import org.springframework.web.client.RestClientException;
 import java.time.Instant;
 
 @Component("finnhubMarketClient")
-public class FinnHubMarketClient implements MarketDataClient {
+public class FinnHubMarketClient implements ProviderMarketDataClient {
     private final FinnHubProperties properties;
     private final RestClient restClient;
 
