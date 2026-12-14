@@ -9,16 +9,14 @@ import com.investmenttracker.exception.MarketDataProviderRateLimitException;
 import com.investmenttracker.model.Currency;
 import com.investmenttracker.model.MarketDataProvider;
 import org.springframework.beans.factory.annotation.Qualifier;
-import org.springframework.context.annotation.Primary;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
-import org.springframework.web.client.RestClientResponseException;
 
 import java.time.Instant;
 
 @Component("alphaVantageMarketClient")
-public class AlphaVantageMarketClient implements MarketDataClient {
+public class AlphaVantageMarketClient implements ProviderMarketDataClient {
     private final AlphaVantageProperties properties;
     private final RestClient restClient;
 
@@ -47,6 +45,12 @@ public class AlphaVantageMarketClient implements MarketDataClient {
        }
 
     }
+
+    @Override
+    public MarketDataProvider getMarketDataProvider() {
+        return MarketDataProvider.ALPHA_VANTAGE;
+    }
+
     private PriceDto toPriceDto(AlphaVantageGlobalQuoteResponse response) {
         return  new PriceDto(
                 response.globalQuote().symbol(),

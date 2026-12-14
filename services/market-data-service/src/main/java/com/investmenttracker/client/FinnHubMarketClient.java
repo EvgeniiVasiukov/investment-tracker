@@ -1,8 +1,6 @@
 package com.investmenttracker.client;
 
-import com.investmenttracker.client.dto.AlphaVantageGlobalQuoteResponse;
 import com.investmenttracker.client.dto.FinnHubResponse;
-import com.investmenttracker.config.AlphaVantageProperties;
 import com.investmenttracker.config.FinnHubProperties;
 import com.investmenttracker.dto.PriceDto;
 import com.investmenttracker.exception.MarketDataProviderException;
@@ -16,7 +14,7 @@ import org.springframework.web.client.RestClientException;
 import java.time.Instant;
 
 @Component("finnhubMarketClient")
-public class FinnHubMarketClient implements MarketDataClient {
+public class FinnHubMarketClient implements ProviderMarketDataClient {
     private final FinnHubProperties properties;
     private final RestClient restClient;
 
@@ -42,6 +40,11 @@ public class FinnHubMarketClient implements MarketDataClient {
         } catch (RestClientException e) {
             throw new MarketDataProviderException("Failed to retrieve data from FinnHub API", e);
         }
+    }
+
+    @Override
+    public MarketDataProvider getMarketDataProvider() {
+        return MarketDataProvider.FINNHUB;
     }
 
     private void validateResponse(FinnHubResponse response) {
