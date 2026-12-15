@@ -6,6 +6,7 @@ import com.investmenttracker.config.AlphaVantageProperties;
 import com.investmenttracker.dto.PriceDto;
 import com.investmenttracker.exception.MarketDataProviderException;
 import com.investmenttracker.exception.MarketDataProviderRateLimitException;
+import com.investmenttracker.exception.ProviderExceptionMapper;
 import com.investmenttracker.model.Currency;
 import com.investmenttracker.model.MarketDataProvider;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -19,11 +20,14 @@ import java.time.Instant;
 public class AlphaVantageMarketClient implements ProviderMarketDataClient {
     private final AlphaVantageProperties properties;
     private final RestClient restClient;
+    private final ProviderExceptionMapper exceptionMapper;
 
     public AlphaVantageMarketClient(AlphaVantageProperties properties,
-                                    @Qualifier("alphaVantageRestClient") RestClient restClient) {
+                                    @Qualifier("alphaVantageRestClient") RestClient restClient,
+                                    ProviderExceptionMapper exceptionMapper) {
         this.properties = properties;
         this.restClient = restClient;
+        this.exceptionMapper = exceptionMapper;
     }
 
     @Override
@@ -41,7 +45,7 @@ public class AlphaVantageMarketClient implements ProviderMarketDataClient {
            validateResponse(response);
            return toPriceDto(response);
        } catch (RestClientException e) {
-           throw new MarketDataProviderException("Failed to retrieve data from Alpha Vantage API", e);
+           throw exceptionMapper.map(e);
        }
 
     }

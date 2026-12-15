@@ -6,6 +6,7 @@ import com.investmenttracker.client.AlphaVantageMarketClient;
 import com.investmenttracker.config.AlphaVantageProperties;
 import com.investmenttracker.dto.PriceDto;
 import com.investmenttracker.exception.MarketDataProviderException;
+import com.investmenttracker.exception.ProviderExceptionMapper;
 import com.investmenttracker.model.Currency;
 import com.investmenttracker.model.MarketDataProvider;
 import org.junit.jupiter.api.AfterEach;
@@ -24,6 +25,7 @@ import static com.github.tomakehurst.wiremock.core.WireMockConfiguration.options
 public class AlphaVantageMarketClientTest {
     private WireMockServer wireMockServer;
     private AlphaVantageMarketClient client;
+    private ProviderExceptionMapper exceptionMapper;
 
     @BeforeEach
     public void setUp() {
@@ -33,7 +35,7 @@ public class AlphaVantageMarketClientTest {
         properties.setBaseUrl(wireMockServer.baseUrl());
         properties.setApiKey("test");
         RestClient restClient = RestClient.builder().baseUrl(properties.getBaseUrl()).build();
-        client = new AlphaVantageMarketClient(properties, restClient);
+        client = new AlphaVantageMarketClient(properties, restClient, exceptionMapper);
     }
     @AfterEach
     public void tearDown() {
