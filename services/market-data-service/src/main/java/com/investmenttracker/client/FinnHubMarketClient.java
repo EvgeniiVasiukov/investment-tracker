@@ -4,12 +4,15 @@ import com.investmenttracker.client.dto.FinnHubResponse;
 import com.investmenttracker.config.FinnHubProperties;
 import com.investmenttracker.dto.PriceDto;
 import com.investmenttracker.exception.MarketDataProviderException;
+import com.investmenttracker.exception.ProviderExceptionMapper;
+import com.investmenttracker.exception.RecoverableProviderException;
 import com.investmenttracker.model.Currency;
 import com.investmenttracker.model.MarketDataProvider;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
+import org.springframework.web.client.RestTemplate;
 
 import java.time.Instant;
 
@@ -17,11 +20,14 @@ import java.time.Instant;
 public class FinnHubMarketClient implements ProviderMarketDataClient {
     private final FinnHubProperties properties;
     private final RestClient restClient;
+    private final ProviderExceptionMapper exceptionMapper;
 
     public FinnHubMarketClient(FinnHubProperties properties,
-                               @Qualifier("finnhubRestClient") RestClient restClient) {
+                               @Qualifier("finnhubRestClient") RestClient restClient,
+                               ProviderExceptionMapper exceptionMapper) {
         this.properties = properties;
         this.restClient = restClient;
+        this.exceptionMapper = exceptionMapper;
     }
 
     @Override
@@ -38,7 +44,7 @@ public class FinnHubMarketClient implements ProviderMarketDataClient {
             validateResponse(response);
             return toPriceDto(response, ticker);
         } catch (RestClientException e) {
-            throw new MarketDataProviderException("Failed to retrieve data from FinnHub API", e);
+            throw exceptionMapper.map(e);
         }
     }
 
@@ -49,7 +55,10 @@ public class FinnHubMarketClient implements ProviderMarketDataClient {
 
     private void validateResponse(FinnHubResponse response) {
         if (response == null || response.currentPrice() == null) {
-            throw new MarketDataProviderException("Received invalid response from FinnHub API");
+            throw new RecoverableProviderException("Received invalid response from FinnHub API");
+        }
+        if (response.currentPrice().signum() <= 0) {
+            throw new RecoverableProviderException("Received invalid price from FinnHub API");
         }
     }
 

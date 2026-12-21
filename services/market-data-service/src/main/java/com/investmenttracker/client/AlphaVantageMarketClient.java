@@ -7,6 +7,7 @@ import com.investmenttracker.dto.PriceDto;
 import com.investmenttracker.exception.MarketDataProviderException;
 import com.investmenttracker.exception.MarketDataProviderRateLimitException;
 import com.investmenttracker.exception.ProviderExceptionMapper;
+import com.investmenttracker.exception.RecoverableProviderException;
 import com.investmenttracker.model.Currency;
 import com.investmenttracker.model.MarketDataProvider;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -15,6 +16,7 @@ import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 
 import java.time.Instant;
+import java.util.Locale;
 
 @Component("alphaVantageMarketClient")
 public class AlphaVantageMarketClient implements ProviderMarketDataClient {
@@ -65,15 +67,25 @@ public class AlphaVantageMarketClient implements ProviderMarketDataClient {
     }
     private void validateResponse(AlphaVantageGlobalQuoteResponse response) throws MarketDataProviderException {
         if (response == null) {
-            throw new MarketDataProviderException("Received empty response from Alpha Vantage API");
+            throw new RecoverableProviderException("Received empty response from Alpha Vantage API");
         }
-        if (response.information() != null) {
-            throw new MarketDataProviderRateLimitException("Alpha Vantage daily request limit exceeded");
+        if (isRateLimitMessage(response.information()) || isRateLimitMessage(response.note())) {
+            throw new MarketDataProviderRateLimitException("Alpha Vantage request limit exceeded");
         }
         AlphaVantageGlobalQuote quote = response.globalQuote();
         if (quote == null
         || quote.symbol() == null || quote.currentPrice() == null) {
-            throw new MarketDataProviderException("Received invalid response from Alpha Vantage");
+            throw new RecoverableProviderException("Received invalid response from Alpha Vantage");
         }
+
+    }
+
+    private boolean isRateLimitMessage(String message) {
+        if (message == null)
+            return false;
+        String normalizedMessage = message.toLowerCase(Locale.ROOT);
+        return normalizedMessage.contains("rate limit")
+                || normalizedMessage.contains("api call frequency")
+                || normalizedMessage.contains("too many requests");
     }
 }
