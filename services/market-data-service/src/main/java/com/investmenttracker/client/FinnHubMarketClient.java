@@ -9,6 +9,7 @@ import com.investmenttracker.exception.RecoverableProviderException;
 import com.investmenttracker.model.Currency;
 import com.investmenttracker.model.MarketDataProvider;
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
@@ -17,6 +18,7 @@ import org.springframework.web.client.RestTemplate;
 import java.time.Instant;
 
 @Component("finnhubMarketClient")
+@Order(2)
 public class FinnHubMarketClient implements ProviderMarketDataClient {
     private final FinnHubProperties properties;
     private final RestClient restClient;

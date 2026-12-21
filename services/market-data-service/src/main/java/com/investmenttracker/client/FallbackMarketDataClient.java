@@ -4,10 +4,9 @@ import com.investmenttracker.dto.PriceDto;
 import com.investmenttracker.exception.MarketDataProviderException;
 import com.investmenttracker.exception.MarketDataProviderRateLimitException;
 import com.investmenttracker.exception.NoAvailableMarketDataProviderException;
+import com.investmenttracker.exception.RecoverableProviderException;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Primary;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestClientException;
@@ -23,9 +22,8 @@ import java.util.List;
 public class FallbackMarketDataClient implements MarketDataClient {
     private final List<ProviderMarketDataClient> clients;
 
-    public FallbackMarketDataClient(@Qualifier("alphaVantageMarketClient") ProviderMarketDataClient alphaVantageMarketClient,
-                                    @Qualifier("finnhubMarketClient") ProviderMarketDataClient finnhubMarketClient) {
-        this.clients = List.of(alphaVantageMarketClient, finnhubMarketClient);
+    public FallbackMarketDataClient(List<ProviderMarketDataClient> clients) {
+        this.clients = clients;
     }
 
     @Override
@@ -45,14 +43,8 @@ public class FallbackMarketDataClient implements MarketDataClient {
                         .addKeyValue("operation", "getPrice")
                         .log("Successfully retrieved data from market data provider");
                 return price;
-            } catch (MarketDataProviderRateLimitException e) {
-                log.atWarn()
-                        .addKeyValue("provider", client.getMarketDataProvider())
-                        .addKeyValue("ticker", ticker)
-                        .addKeyValue("operation", "getPrice")
-                        .addKeyValue("exceptionType", e.getClass().getSimpleName())
-                        .addKeyValue("errorType", "RATE_LIMIT_EXCEEDED")
-                        .log("Market data provider rate limit exceeded");
+            } catch (RecoverableProviderException e) {
+                logProviderFailure(client, ticker, e);
 
                 if (i + 1 < clients.size()) {
                     log.atWarn()
@@ -60,7 +52,7 @@ public class FallbackMarketDataClient implements MarketDataClient {
                             .addKeyValue("ticker", ticker)
                             .addKeyValue("operation", "getPrice")
                             .addKeyValue("nextProvider", clients.get(i + 1).getMarketDataProvider())
-                            .addKeyValue("fallbackReason", "RATE_LIMIT_EXCEEDED")
+                            .addKeyValue("fallbackReason", resolveErrorType(e))
                             .log("Switching to next market data provider");
                 }
 
@@ -79,40 +71,18 @@ public class FallbackMarketDataClient implements MarketDataClient {
     }
 
     private void logProviderFailure(ProviderMarketDataClient provider, String ticker, MarketDataProviderException e) {
-        var logBuilder = log.atWarn()
+      var logBuilder = log.atWarn()
                 .addKeyValue("provider", provider.getMarketDataProvider())
                 .addKeyValue("ticker", ticker)
                 .addKeyValue("operation", "getPrice")
-                .addKeyValue("exceptionType", e.getClass().getSimpleName());
-        var cause = e.getCause();
-        if (cause instanceof RestClientResponseException responseException) {
-            logBuilder.addKeyValue("httpStatus", responseException.getStatusCode().value());
-            if (responseException.getStatusCode().value() == 429) {
-                logBuilder.addKeyValue("errorType", "RATE_LIMIT_EXCEEDED");
-            }
-            else {
-                logBuilder.addKeyValue("errorType", "HTTP_ERROR");
-            }
-        }
-        else if (cause instanceof ResourceAccessException) {
-            logBuilder.addKeyValue("errorType", isTimeout(cause) ? "TIMEOUT" : "COMMUNICATION_ERROR");
-
-        }
-        else if (cause instanceof RestClientException) {
-            logBuilder.addKeyValue("errorType", "CLIENT_ERROR");
-        }
-        else if (cause == null) {
-            logBuilder.addKeyValue("errorType", "INVALID_RESPONSE");
-        }
-        else {
-            logBuilder.addKeyValue("errorType", "PROVIDER_ERROR");
-        }
-        logBuilder.log("Failed to retrieve market price");
+                .addKeyValue("exceptionType", e.getClass().getSimpleName())
+                .addKeyValue("errorType", resolveErrorType(e));
+      if (e.getCause() instanceof RestClientResponseException restClientResponseException) {
+          logBuilder.addKeyValue("httpStatus", restClientResponseException.getStatusCode().value());
+      }
+                logBuilder.log("Failed to retrieve market price");
     }
 
-    private void logProviderRequest(ProviderMarketDataClient provider, String ticker) {
-
-    }
 
     private boolean isTimeout(Throwable exception) {
         Throwable current = exception;
@@ -124,5 +94,25 @@ public class FallbackMarketDataClient implements MarketDataClient {
             current = current.getCause();
         }
         return false;
+    }
+    private String resolveErrorType(MarketDataProviderException exception) {
+        if (exception instanceof MarketDataProviderRateLimitException) {
+            return "RATE_LIMIT_EXCEEDED";
+        }
+        var cause = exception.getCause();
+        if (cause instanceof RestClientResponseException responseException) {
+            if (responseException.getStatusCode().value() == 429) {
+                return "RATE_LIMIT_EXCEEDED";
+            }
+            return "HTTP_ERROR";
+        }
+        else if (cause instanceof ResourceAccessException) {
+            return isTimeout(cause) ? "TIMEOUT"
+                    : "COMMUNICATION_ERROR";
+        }
+        else if (cause instanceof RestClientException) {
+            return "CLIENT_ERROR";
+        }
+        return "PROVIDER_ERROR";
     }
 }

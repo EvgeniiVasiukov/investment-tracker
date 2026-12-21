@@ -11,6 +11,7 @@ import com.investmenttracker.exception.RecoverableProviderException;
 import com.investmenttracker.model.Currency;
 import com.investmenttracker.model.MarketDataProvider;
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
@@ -19,6 +20,7 @@ import java.time.Instant;
 import java.util.Locale;
 
 @Component("alphaVantageMarketClient")
+@Order(1)
 public class AlphaVantageMarketClient implements ProviderMarketDataClient {
     private final AlphaVantageProperties properties;
     private final RestClient restClient;
