@@ -30,6 +30,7 @@ public class AlphaVantageMarketClientTest {
     @BeforeEach
     public void setUp() {
         wireMockServer = new WireMockServer(options().dynamicPort());
+        exceptionMapper = new ProviderExceptionMapper();
         wireMockServer.start();
         AlphaVantageProperties properties = new AlphaVantageProperties();
         properties.setBaseUrl(wireMockServer.baseUrl());
