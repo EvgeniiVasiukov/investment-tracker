@@ -10,3 +10,11 @@ market-data:
   finnhub:
     base-url: https://finnhub.io/api/v1
     api-key: ${FINNHUB_API_KEY}
+logging:
+  level:
+    root: INFO
+    com.investmenttracker: DEBUG
+  structured:
+    format:
+      console: ecs
+

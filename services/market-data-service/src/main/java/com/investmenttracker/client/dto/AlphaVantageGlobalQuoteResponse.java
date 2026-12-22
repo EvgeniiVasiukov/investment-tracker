@@ -6,7 +6,10 @@ public record AlphaVantageGlobalQuoteResponse(
         @JsonProperty("Global Quote")
         AlphaVantageGlobalQuote globalQuote,
         @JsonProperty("Information")
-        String information
-
+        String information,
+        @JsonProperty("Note")
+        String note,
+        @JsonProperty("Error message")
+        String errorMessage
 ) {
 }
